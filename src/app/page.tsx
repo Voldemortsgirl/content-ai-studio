@@ -1,65 +1,82 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import AppHeader from '@/components/AppHeader'
+import CaseStudyCard from '@/components/CaseStudyCard'
+import NewCaseStudyModal from '@/components/NewCaseStudyModal'
+import { getCaseStudies, deleteCaseStudy } from '@/lib/storage'
+import type { CaseStudy } from '@/lib/types'
+
+export default function Dashboard() {
+  const router = useRouter()
+  const [caseStudies, setCaseStudies] = useState<CaseStudy[]>([])
+  const [showModal, setShowModal] = useState(false)
+
+  useEffect(() => {
+    setCaseStudies(getCaseStudies())
+  }, [])
+
+  function handleCreate(cs: CaseStudy) {
+    setShowModal(false)
+    router.push(`/case-studies/${cs.id}`)
+  }
+
+  function handleDelete(id: string) {
+    deleteCaseStudy(id)
+    setCaseStudies(getCaseStudies())
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen flex flex-col">
+      <AppHeader />
+
+      <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-10">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--ovh-text)]">Case Studies</h1>
+            <p className="text-sm text-[var(--ovh-text-muted)] mt-1">
+              {caseStudies.length === 0
+                ? 'No case studies yet. Start your first one.'
+                : `${caseStudies.length} active case stud${caseStudies.length === 1 ? 'y' : 'ies'}`}
+            </p>
+          </div>
+          <button
+            onClick={() => setShowModal(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-[var(--ovh-blue)] text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <span>+</span> New case study
+          </button>
         </div>
+
+        {caseStudies.length === 0 ? (
+          <div className="border-2 border-dashed border-[var(--ovh-border)] rounded-xl p-16 flex flex-col items-center justify-center text-center">
+            <div className="w-12 h-12 rounded-full bg-[var(--ovh-blue-light)] flex items-center justify-center mb-4">
+              <span className="text-[var(--ovh-blue)] text-xl font-bold">+</span>
+            </div>
+            <h2 className="font-semibold text-[var(--ovh-text)] mb-1">Start your first case study</h2>
+            <p className="text-sm text-[var(--ovh-text-muted)] mb-5 max-w-xs">
+              The AI will guide you through research, interview brief, and quality check.
+            </p>
+            <button
+              onClick={() => setShowModal(true)}
+              className="px-4 py-2 bg-[var(--ovh-blue)] text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity"
+            >
+              New case study
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {caseStudies.map((cs) => (
+              <CaseStudyCard key={cs.id} caseStudy={cs} onDelete={handleDelete} />
+            ))}
+          </div>
+        )}
       </main>
+
+      {showModal && (
+        <NewCaseStudyModal onClose={() => setShowModal(false)} onCreate={handleCreate} />
+      )}
     </div>
-  );
+  )
 }
