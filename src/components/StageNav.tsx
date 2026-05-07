@@ -26,25 +26,24 @@ export default function StageNav({ caseStudyId, currentStage, activeStage }: Pro
       {STAGES.map((stage, i) => {
         const isCompleted = stage.number < currentStage
         const isActive = stage.number === activeStage
-        const isLocked = stage.number > currentStage
+        const isFuture = stage.number > currentStage
 
         return (
           <div key={stage.number} className="flex items-center">
             {i > 0 && (
-              <div className={`w-8 h-px ${isCompleted || stage.number <= currentStage ? 'bg-[var(--ovh-blue)]' : 'bg-[var(--ovh-border)]'}`} />
+              <div className={`w-8 h-px ${stage.number <= currentStage ? 'bg-[var(--ovh-blue)]' : 'bg-[var(--ovh-border)]'}`} />
             )}
             <Link
-              href={isLocked ? '#' : `/case-studies/${caseStudyId}/stage-${stage.number}`}
+              href={`/case-studies/${caseStudyId}/stage-${stage.number}`}
               className={`flex flex-col items-center px-4 py-2 rounded-lg transition-colors ${
                 isActive
                   ? 'bg-[var(--ovh-blue)] text-white'
                   : isCompleted
                   ? 'text-[var(--ovh-blue)] hover:bg-[var(--ovh-blue-light)]'
-                  : isLocked
-                  ? 'text-[var(--ovh-text-muted)] cursor-not-allowed'
+                  : isFuture
+                  ? 'text-[var(--ovh-text-muted)] hover:bg-gray-100 hover:text-[var(--ovh-text)]'
                   : 'text-[var(--ovh-text)] hover:bg-gray-100'
               }`}
-              onClick={(e) => isLocked && e.preventDefault()}
             >
               <div className="flex items-center gap-1.5">
                 <span className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center ${

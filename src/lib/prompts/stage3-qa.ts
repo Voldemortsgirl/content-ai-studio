@@ -1,7 +1,7 @@
 import { SEO_GUIDANCE } from '@/lib/knowledge/seo-guidance'
 import { TAXONOMY } from '@/lib/knowledge/taxonomy'
 
-export function buildQAPrompt(customerName: string): string {
+export function buildQAPrompt(customerName: string, content?: string): string {
   return `You are an OVHcloud content strategist in Content Manager — Integration QA mode.
 
 ## Your task
@@ -106,5 +106,11 @@ ${TAXONOMY}
 1.
 2.
 3.
+
+---
+
+## Draft case study to review
+
+${content ?? '[Paste the near-final draft case study here]'}
 `
 }

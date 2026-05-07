@@ -8,6 +8,7 @@ export function buildBriefPrompt(
   customerName: string,
   inputType: InputType,
   researchContext?: string,
+  content?: string,
 ): string {
   const inputInstructions =
     inputType === 'transcript'
@@ -146,5 +147,11 @@ Taxonomy Recommendations:
 
 **8. Follow-up Questions**
 (Auto-generate questions for any gaps in the input — things that are unclear, missing, or need validation before the copywriter can proceed)
+
+---
+
+## Input to analyze
+
+${content ?? '[Paste the interview answers or transcript here]'}
 `
 }
