@@ -53,6 +53,16 @@ export default function Stage1Page() {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
+  function normalizeUrl(value: string): string {
+    const trimmed = value.trim()
+    if (!trimmed || /^https?:\/\//i.test(trimmed)) return trimmed
+    return `https://${trimmed}`
+  }
+
+  function normalizeUrlLines(value: string): string {
+    return value.split('\n').map(line => normalizeUrl(line) || line).join('\n')
+  }
+
   function handleSave() {
     if (!caseStudy) return
     const updated: CaseStudy = {
@@ -160,9 +170,10 @@ export default function Stage1Page() {
 
         <Field label="Website URL" required hint="Company homepage">
           <input
-            type="url"
+            type="text"
             value={form.customerUrl}
             onChange={(e) => handleChange('customerUrl', e.target.value)}
+            onBlur={(e) => handleChange('customerUrl', normalizeUrl(e.target.value))}
             placeholder="https://acmecorp.com"
             className={inputClass}
           />
@@ -170,9 +181,10 @@ export default function Stage1Page() {
 
         <Field label="LinkedIn company page" hint="Used for company size, industry, recent announcements">
           <input
-            type="url"
+            type="text"
             value={form.customerLinkedin}
             onChange={(e) => handleChange('customerLinkedin', e.target.value)}
+            onBlur={(e) => handleChange('customerLinkedin', normalizeUrl(e.target.value))}
             placeholder="https://linkedin.com/company/acme-corp"
             className={inputClass}
           />
@@ -182,6 +194,7 @@ export default function Stage1Page() {
           <textarea
             value={form.additionalSources}
             onChange={(e) => handleChange('additionalSources', e.target.value)}
+            onBlur={(e) => handleChange('additionalSources', normalizeUrlLines(e.target.value))}
             placeholder={'https://acmecorp.com/blog\nhttps://acmecorp.com/press'}
             rows={3}
             className={inputClass}

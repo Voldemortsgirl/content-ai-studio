@@ -14,6 +14,12 @@ export default function NewCaseStudyModal({ onClose, onCreate }: Props) {
   const [customerUrl, setCustomerUrl] = useState('')
   const [error, setError] = useState('')
 
+  function normalizeUrl(value: string): string {
+    const trimmed = value.trim()
+    if (!trimmed || /^https?:\/\//i.test(trimmed)) return trimmed
+    return `https://${trimmed}`
+  }
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!customerName.trim()) {
@@ -55,9 +61,10 @@ export default function NewCaseStudyModal({ onClose, onCreate }: Props) {
             </label>
             <input
               id="customerUrl"
-              type="url"
+              type="text"
               value={customerUrl}
               onChange={(e) => setCustomerUrl(e.target.value)}
+              onBlur={(e) => setCustomerUrl(normalizeUrl(e.target.value))}
               placeholder="https://acmecorp.com"
               className="border border-[var(--ovh-border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ovh-blue)] focus:border-transparent"
             />
