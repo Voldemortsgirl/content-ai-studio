@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { getCaseStudy, saveCaseStudy } from '@/lib/storage'
-import { buildBriefPrompt, InputType } from '@/lib/prompts/stage2-brief'
+import { buildBriefPrompt, InputType, AssetType } from '@/lib/prompts/stage2-brief'
 import type { CaseStudy } from '@/lib/types'
 
 type SaveFlow = 'asking' | 'version-confirm' | 'done'
@@ -13,6 +13,7 @@ export default function Stage2Page() {
   const id = params.id as string
 
   const [caseStudy, setCaseStudy] = useState<CaseStudy | null>(null)
+  const [assetType, setAssetType] = useState<AssetType>('case-study')
   const [inputType, setInputType] = useState<InputType>('written')
   const [inputMethod, setInputMethod] = useState<'text' | 'file'>('text')
   const [textInput, setTextInput] = useState('')
@@ -33,6 +34,7 @@ export default function Stage2Page() {
     setCaseStudy(cs)
     if (cs.stage2) {
       setInputMethod(cs.stage2.inputType === 'file' ? 'file' : 'text')
+      if (cs.stage2.assetType) setAssetType(cs.stage2.assetType)
       setTextInput(cs.stage2.textInput ?? '')
       setFileName(cs.stage2.fileName ?? '')
       setFileContent(cs.stage2.fileContent ?? '')
@@ -74,13 +76,14 @@ export default function Stage2Page() {
   async function handleCopyPrompt() {
     if (!caseStudy) return
     const researchContext = caseStudy.stage1?.researchDossier?.content
-    const prompt = buildBriefPrompt(caseStudy.customerName, inputType, researchContext, content)
+    const prompt = buildBriefPrompt(caseStudy.customerName, inputType, researchContext, content, assetType)
     await navigator.clipboard.writeText(prompt)
     const updated: CaseStudy = {
       ...caseStudy,
       stage2: {
         ...caseStudy.stage2,
         inputType: inputMethod,
+        assetType,
         textInput: inputMethod === 'text' ? textInput : undefined,
         fileName: inputMethod === 'file' ? fileName : undefined,
         fileContent: inputMethod === 'file' ? fileContent : undefined,
@@ -101,6 +104,7 @@ export default function Stage2Page() {
       stage2: {
         ...caseStudy.stage2,
         inputType: inputMethod,
+        assetType,
         copywritingBrief: {
           content: pasteInput,
           version: (caseStudy.stage2?.copywritingBrief?.version ?? 0) + 1,
@@ -122,6 +126,7 @@ export default function Stage2Page() {
       stage2: {
         ...caseStudy.stage2,
         inputType: inputMethod,
+        assetType,
         copywritingBrief: {
           content: pasteInput,
           version: (caseStudy.stage2?.copywritingBrief?.version ?? 0) + 1,
@@ -146,6 +151,33 @@ export default function Stage2Page() {
           Provide the interview answers or transcript. The AI will produce a structured brief ready for the copywriter.
         </p>
       </div>
+
+      <section className="flex flex-col gap-3">
+        <p className="text-xs font-semibold text-[var(--ovh-text-muted)] uppercase tracking-wider">Asset type</p>
+        <div className="flex gap-3">
+          {([
+            { value: 'case-study', label: 'Case Study' },
+            { value: 'customer-impact-story', label: 'Customer Impact Story' },
+          ] as { value: AssetType; label: string }[]).map(({ value, label }) => (
+            <button
+              key={value}
+              onClick={() => setAssetType(value)}
+              className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${
+                assetType === value
+                  ? 'bg-[var(--ovh-blue)] text-white border-[var(--ovh-blue)]'
+                  : 'border-[var(--ovh-border)] text-[var(--ovh-text-muted)] hover:border-[var(--ovh-blue)] hover:text-[var(--ovh-blue)]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-[var(--ovh-text-muted)]">
+          {assetType === 'case-study'
+            ? 'Procurement decision tool. Strict structure, max 3 quotes, mandatory architecture diagram.'
+            : 'PR and partner-led storytelling. Flexible structure, 3–6 multi-voice quotes, no mandatory diagram.'}
+        </p>
+      </section>
 
       <section className="flex flex-col gap-3">
         <p className="text-xs font-semibold text-[var(--ovh-text-muted)] uppercase tracking-wider">Input type</p>
