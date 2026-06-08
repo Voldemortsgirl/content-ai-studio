@@ -1,4 +1,6 @@
 @import "@ovhcloud/ods-react/normalize-css";
+@import "@ovhcloud/ods-themes/default/css";
+@import "@ovhcloud/ods-themes/default/fonts";
 @import "tailwindcss";
 
 :root {
