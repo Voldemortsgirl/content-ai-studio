@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { createCaseStudy, saveCaseStudy } from '@/lib/storage'
+import { Button, BUTTON_COLOR, BUTTON_VARIANT } from '@ovhcloud/ods-react'
 import type { CaseStudy } from '@/lib/types'
 
 interface Props {
@@ -13,6 +14,12 @@ export default function NewCaseStudyModal({ onClose, onCreate }: Props) {
   const [customerName, setCustomerName] = useState('')
   const [customerUrl, setCustomerUrl] = useState('')
   const [error, setError] = useState('')
+
+  function normalizeUrl(value: string): string {
+    const trimmed = value.trim()
+    if (!trimmed || /^https?:\/\//i.test(trimmed)) return trimmed
+    return `https://${trimmed}`
+  }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -45,7 +52,7 @@ export default function NewCaseStudyModal({ onClose, onCreate }: Props) {
               value={customerName}
               onChange={(e) => { setCustomerName(e.target.value); setError('') }}
               placeholder="e.g. Acme Corp"
-              className="border border-[var(--ovh-border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ovh-blue)] focus:border-transparent"
+              className={inputClass}
             />
           </div>
 
@@ -55,33 +62,30 @@ export default function NewCaseStudyModal({ onClose, onCreate }: Props) {
             </label>
             <input
               id="customerUrl"
-              type="url"
+              type="text"
               value={customerUrl}
               onChange={(e) => setCustomerUrl(e.target.value)}
+              onBlur={(e) => setCustomerUrl(normalizeUrl(e.target.value))}
               placeholder="https://acmecorp.com"
-              className="border border-[var(--ovh-border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ovh-blue)] focus:border-transparent"
+              className={inputClass}
             />
           </div>
 
           {error && <p className="text-sm text-red-500">{error}</p>}
 
           <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[var(--ovh-text-muted)] hover:text-[var(--ovh-text)] transition-colors"
-            >
+            <Button type="button" variant={BUTTON_VARIANT.ghost} onClick={onClose}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 text-sm font-medium text-white bg-[var(--ovh-blue)] rounded-lg hover:opacity-90 transition-opacity"
-            >
+            </Button>
+            <Button type="submit" color={BUTTON_COLOR.primary}>
               Create
-            </button>
+            </Button>
           </div>
         </form>
       </div>
     </div>
   )
 }
+
+const inputClass =
+  'w-full border border-[var(--ovh-border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--ovh-blue)] focus:border-transparent'

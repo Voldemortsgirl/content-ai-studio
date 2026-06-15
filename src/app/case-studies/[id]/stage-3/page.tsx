@@ -3,10 +3,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams } from 'next/navigation'
 import { getCaseStudy, saveCaseStudy } from '@/lib/storage'
-import { buildQAPrompt } from '@/lib/prompts/stage3-qa'
+import { Button, BUTTON_COLOR } from '@ovhcloud/ods-react'
+import StreamingPanel, { type PanelState } from '@/components/StreamingPanel'
 import type { CaseStudy } from '@/lib/types'
-
-type SaveFlow = 'asking' | 'version-confirm' | 'done'
 
 export default function Stage3Page() {
   const params = useParams()
@@ -17,11 +16,8 @@ export default function Stage3Page() {
   const [fileContent, setFileContent] = useState('')
   const [fileParsing, setFileParsing] = useState(false)
   const [fileError, setFileError] = useState('')
-  const [copied, setCopied] = useState(false)
-  const [showPaste, setShowPaste] = useState(false)
-  const [pasteInput, setPasteInput] = useState('')
-  const [saveFlow, setSaveFlow] = useState<SaveFlow | null>(null)
-  const [savedOutput, setSavedOutput] = useState('')
+  const [panelState, setPanelState] = useState<PanelState>('idle')
+  const [streamingContent, setStreamingContent] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -31,7 +27,10 @@ export default function Stage3Page() {
     if (cs.stage3) {
       setFileName(cs.stage3.fileName ?? '')
       setFileContent(cs.stage3.fileContent ?? '')
-      if (cs.stage3.qaReport?.content) setSavedOutput(cs.stage3.qaReport.content)
+      if (cs.stage3.qaReport?.content) {
+        setStreamingContent(cs.stage3.qaReport.content)
+        setPanelState('saved')
+      }
     }
   }, [id])
 
@@ -63,38 +62,56 @@ export default function Stage3Page() {
     }
   }
 
-  const canAct = fileContent.trim().length > 0
+  const canGenerate = fileContent.trim().length > 0
 
-  async function handleCopyPrompt() {
-    if (!caseStudy) return
-    const prompt = buildQAPrompt(caseStudy.customerName, fileContent)
-    await navigator.clipboard.writeText(prompt)
-    const updated: CaseStudy = {
-      ...caseStudy,
-      stage3: {
-        ...caseStudy.stage3,
-        fileName,
-        fileContent,
-      },
+  function buildUpdatedCaseStudy(cs: CaseStudy): CaseStudy {
+    return {
+      ...cs,
+      stage3: { ...cs.stage3, fileName, fileContent },
     }
-    saveCaseStudy(updated)
-    setCaseStudy(updated)
-    setCopied(true)
-    setShowPaste(true)
-    setTimeout(() => setCopied(false), 2500)
   }
 
-  function acceptOutput() {
+  async function handleGenerate() {
+    if (!caseStudy) return
+    const updated = buildUpdatedCaseStudy(caseStudy)
+    saveCaseStudy(updated)
+    setCaseStudy(updated)
+
+    setPanelState('generating')
+    setStreamingContent('')
+
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stage: 3, caseStudy: updated }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+      if (!res.body) throw new Error('No response body')
+
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        setStreamingContent((prev) => prev + decoder.decode(value, { stream: true }))
+      }
+      setPanelState('complete')
+    } catch (err) {
+      setStreamingContent(`**Error:** ${err instanceof Error ? err.message : 'Generation failed'}`)
+      setPanelState('complete')
+    }
+  }
+
+  function handleAccept() {
     if (!caseStudy) return
     const updated: CaseStudy = {
-      ...caseStudy,
+      ...buildUpdatedCaseStudy(caseStudy),
       currentStage: Math.max(caseStudy.currentStage, 3) as 1 | 2 | 3,
       stage3: {
-        ...caseStudy.stage3,
-        fileName,
-        fileContent,
+        ...buildUpdatedCaseStudy(caseStudy).stage3,
         qaReport: {
-          content: pasteInput,
+          content: streamingContent,
           version: (caseStudy.stage3?.qaReport?.version ?? 0) + 1,
           savedAt: new Date().toISOString(),
           saveStatus: 'accepted',
@@ -103,20 +120,17 @@ export default function Stage3Page() {
     }
     saveCaseStudy(updated)
     setCaseStudy(updated)
-    setSavedOutput(pasteInput)
-    setSaveFlow('done')
+    setPanelState('saved')
   }
 
-  function saveAsVersion() {
+  function handleSaveVersion() {
     if (!caseStudy) return
     const updated: CaseStudy = {
-      ...caseStudy,
+      ...buildUpdatedCaseStudy(caseStudy),
       stage3: {
-        ...caseStudy.stage3,
-        fileName,
-        fileContent,
+        ...buildUpdatedCaseStudy(caseStudy).stage3,
         qaReport: {
-          content: pasteInput,
+          content: streamingContent,
           version: (caseStudy.stage3?.qaReport?.version ?? 0) + 1,
           savedAt: new Date().toISOString(),
           saveStatus: 'versioned',
@@ -125,8 +139,12 @@ export default function Stage3Page() {
     }
     saveCaseStudy(updated)
     setCaseStudy(updated)
-    setSavedOutput(pasteInput)
-    setSaveFlow('done')
+    setPanelState('saved')
+  }
+
+  function handleReplace() {
+    setStreamingContent('')
+    setPanelState('idle')
   }
 
   if (!caseStudy) return null
@@ -152,26 +170,20 @@ export default function Stage3Page() {
           }`}
         >
           {fileParsing ? (
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-2xl animate-spin">⏳</span>
-              <p className="text-sm text-[var(--ovh-text-muted)]">Extracting text…</p>
-            </div>
+            <p className="text-sm text-[var(--ovh-text-muted)]">Extracting text…</p>
           ) : fileName && fileContent ? (
             <div className="flex flex-col items-center gap-1">
-              <span className="text-2xl">📄</span>
               <p className="text-sm font-medium text-[var(--ovh-text)]">{fileName}</p>
               <p className="text-xs text-[var(--ovh-text-muted)]">{fileContent.length.toLocaleString()} characters extracted</p>
               <p className="text-xs text-[var(--ovh-blue)] mt-1">Click to replace</p>
             </div>
           ) : fileError ? (
             <div className="flex flex-col items-center gap-1">
-              <span className="text-2xl">⚠️</span>
               <p className="text-sm font-medium text-red-600">{fileError}</p>
               <p className="text-xs text-[var(--ovh-text-muted)] mt-1">Click to try a different file</p>
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <span className="text-3xl text-[var(--ovh-text-muted)]">↑</span>
               <p className="text-sm font-medium text-[var(--ovh-text)]">Click to upload</p>
               <p className="text-xs text-[var(--ovh-text-muted)]">.docx · .txt · .md</p>
             </div>
@@ -181,95 +193,24 @@ export default function Stage3Page() {
       </section>
 
       <div className="flex items-center gap-3">
-        <button
-          onClick={handleCopyPrompt}
-          disabled={!canAct}
-          className={`px-5 py-2.5 text-sm font-medium rounded-lg transition-opacity border ${
-            canAct
-              ? 'border-[var(--ovh-blue)] text-[var(--ovh-blue)] hover:bg-blue-50'
-              : 'border-gray-200 text-gray-400 cursor-not-allowed'
-          }`}
+        <Button
+          color={BUTTON_COLOR.primary}
+          disabled={!canGenerate || panelState === 'generating'}
+          loading={panelState === 'generating'}
+          onClick={handleGenerate}
         >
-          {copied ? 'Copied!' : 'Copy prompt ↗'}
-        </button>
+          Run quality check
+        </Button>
       </div>
 
-      {canAct && !showPaste && !savedOutput && (
-        <p className="text-xs text-[var(--ovh-text-muted)] -mt-4">
-          Copy the prompt, paste it into claude.ai, then come back and paste the QA report below.
-        </p>
-      )}
-
-      {showPaste && !savedOutput && (
-        <section className="flex flex-col gap-4 border-t border-[var(--ovh-border)] pt-6">
-          <div>
-            <h3 className="text-sm font-semibold text-[var(--ovh-text)]">Paste Claude output</h3>
-            <p className="text-xs text-[var(--ovh-text-muted)] mt-1">
-              Run the prompt in claude.ai, then paste the full QA report here.
-            </p>
-          </div>
-
-          <textarea
-            value={pasteInput}
-            onChange={(e) => { setPasteInput(e.target.value); setSaveFlow(null) }}
-            placeholder="Paste the QA report here…"
-            rows={14}
-            className={inputClass}
-          />
-
-          <button
-            onClick={() => pasteInput.trim() && setSaveFlow('asking')}
-            disabled={!pasteInput.trim()}
-            className={`self-start px-5 py-2.5 text-sm font-medium rounded-lg transition-opacity ${
-              pasteInput.trim() ? 'bg-[var(--ovh-blue)] text-white hover:opacity-90' : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-            }`}
-          >
-            Review output
-          </button>
-
-          {saveFlow === 'asking' && (
-            <div className="flex flex-col gap-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-sm font-medium text-[var(--ovh-text)]">Happy with this QA report and ready to continue?</p>
-              <div className="flex gap-3">
-                <button onClick={acceptOutput} className="px-4 py-2 bg-[var(--ovh-blue)] text-white text-sm font-medium rounded-lg hover:opacity-90">Yes, save and continue</button>
-                <button onClick={() => setSaveFlow('version-confirm')} className="px-4 py-2 border border-[var(--ovh-border)] text-sm font-medium rounded-lg hover:bg-gray-50">No, I want to adjust</button>
-              </div>
-            </div>
-          )}
-
-          {saveFlow === 'version-confirm' && (
-            <div className="flex flex-col gap-3 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-              <p className="text-sm font-medium text-[var(--ovh-text)]">Save this as a version before iterating?</p>
-              <div className="flex gap-3">
-                <button onClick={saveAsVersion} className="px-4 py-2 bg-[var(--ovh-blue)] text-white text-sm font-medium rounded-lg hover:opacity-90">Yes, save as version</button>
-                <button onClick={() => setSaveFlow(null)} className="px-4 py-2 border border-[var(--ovh-border)] text-sm font-medium rounded-lg hover:bg-gray-50">No, discard</button>
-              </div>
-            </div>
-          )}
-
-          {saveFlow === 'done' && <p className="text-sm text-emerald-600 font-medium">Output saved.</p>}
-        </section>
-      )}
-
-      {savedOutput && (
-        <section className="flex flex-col gap-3 border-t border-[var(--ovh-border)] pt-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[var(--ovh-text)]">Saved QA report</h3>
-            <button
-              onClick={() => { setSavedOutput(''); setShowPaste(true); setPasteInput(''); setSaveFlow(null) }}
-              className="text-xs text-[var(--ovh-text-muted)] hover:text-[var(--ovh-text)] underline"
-            >
-              Replace
-            </button>
-          </div>
-          <div className="bg-gray-50 border border-[var(--ovh-border)] rounded-lg p-4 text-xs font-mono text-[var(--ovh-text)] whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto">
-            {savedOutput}
-          </div>
-        </section>
-      )}
+      <StreamingPanel
+        label="QA report"
+        state={panelState}
+        content={streamingContent}
+        onAccept={handleAccept}
+        onSaveVersion={handleSaveVersion}
+        onReplace={handleReplace}
+      />
     </div>
   )
 }
-
-const inputClass =
-  'w-full border border-[var(--ovh-border)] rounded-lg px-3 py-2 text-sm text-[var(--ovh-text)] placeholder:text-gray-300 focus:outline-none focus:ring-2 focus:ring-[var(--ovh-blue)] focus:border-transparent resize-none'

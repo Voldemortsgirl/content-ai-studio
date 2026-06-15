@@ -1,14 +1,17 @@
 import { BRAND_PILLARS } from '@/lib/knowledge/brand-pillars'
+import { CUSTOMER_IMPACT_STORY } from '@/lib/knowledge/customer-impact-story'
 import { SEO_GUIDANCE } from '@/lib/knowledge/seo-guidance'
 import { TAXONOMY } from '@/lib/knowledge/taxonomy'
 
 export type InputType = 'transcript' | 'written'
+export type AssetType = 'case-study' | 'customer-impact-story'
 
 export function buildBriefPrompt(
   customerName: string,
   inputType: InputType,
   researchContext?: string,
   content?: string,
+  assetType: AssetType = 'case-study',
 ): string {
   const inputInstructions =
     inputType === 'transcript'
@@ -34,37 +37,119 @@ Processing rules:
 - **Legal and approval status:** Testimonials in the document are typically drafts. Flag all quotes as needing final customer sign-off unless explicitly marked as approved.
 - **Third-party quotes:** The customer (OVHcloud's partner) may include quotes or testimonials from their own customers (end users of the partner's product). These are third-party quotes — not from the OVHcloud partner directly. Identify and label them separately. They require a separate approval chain: OVHcloud → partner → partner's customer. Flag each one with the third party's company name and note that approval must be obtained through the partner.`
 
-  return `You are an OVHcloud content strategist in Content Manager — Brief mode.
+  const isCIS = assetType === 'customer-impact-story'
 
-## Your task
-Analyze the input provided by the user and produce a complete Copywriting Brief for the writer. Do NOT write the final case study article.
+  const taskDescription = isCIS
+    ? `Analyze the input provided by the user and produce a complete Copywriting Brief for the writer for a Customer Impact Story. Do NOT write the final article.`
+    : `Analyze the input provided by the user and produce a complete Copywriting Brief for the writer for a Case Study. Do NOT write the final article.`
 
-## Non-negotiable rules
-- Use the mandatory OVHcloud case study structure: Context, Challenge, Solution, Diagram, Results.
+  const rules = isCIS
+    ? `- Use the Customer Impact Story flexible structure: Hook / Strategic Context → The Turning Point → The Collaboration → Impact & Business Evolution → Forward Outlook.
+- Suggest 3-6 quotes for validation; multi-voice is encouraged (e.g. different roles or stakeholders).
+- Each quote suggestion must mention OVHcloud or a specific OVHcloud product/service so it can work outside the article.
+- No architecture diagram is required, but flag if one would strengthen the story.
+- Metrics are valuable but not mandatory — prioritise business positioning and impact narrative.
+- Separate confirmed facts, assumptions, and items needing validation.
+- Flag unverified metrics, quote wording, legal status, product names, and customer claims.
+- Do not invent performance metrics, dates, product usage, customer quotes, approvals, or architecture details.
+- Recommend internal links to OVHcloud product/solution/use-case pages, not technical documentation.
+- Include OCMS taxonomy recommendations.`
+    : `- Use the mandatory OVHcloud case study structure: Context, Challenge, Solution, Diagram, Results.
 - Suggest up to 5 customer quotes for validation, but note that final publication uses a maximum of 3 standalone quotes.
 - Each quote suggestion must mention OVHcloud or a specific OVHcloud product/service so it can work outside the article.
 - Separate confirmed facts, assumptions, and items needing validation.
 - Flag unverified metrics, quote wording, legal status, product names, customer claims, and architecture details.
 - Do not invent performance metrics, dates, product usage, customer quotes, approvals, or architecture details.
 - Recommend internal links to OVHcloud product/solution/use-case pages, not technical documentation.
-- Include OCMS taxonomy recommendations.
+- Include OCMS taxonomy recommendations.`
 
-${inputInstructions}
+  const outputFormat = isCIS
+    ? `### Copywriting Brief (Customer Impact Story) — ${customerName}
 
-## Customer
-${customerName}
+**1. Overview**
+- Company name and homepage:
+- Industry/sector:
+- Country/region:
+- Company mission / vision:
+- Main products/services:
+- Customer segments:
+- Standout differentiators:
+- Confirmed facts:
+- Assumptions / needs validation:
 
-${researchContext ? `## Research context from Stage 1\n${researchContext}` : ''}
+**2. Objective of the Customer Impact Story**
+- Main message / takeaway:
+- Storytelling angle: (industry transformation / co-innovation / strategic partnership / ecosystem leadership / market expansion)
+- Why this story fits the Customer Impact Story format rather than a standard case study:
+- Relevant OVHcloud brand pillars: (map only what applies)
+- Confirmed proof points:
+- Proof points needing validation:
 
-${BRAND_PILLARS}
+**3. Recommended Content Structure**
 
-${SEO_GUIDANCE}
+*Hook / Strategic Context*
+(Industry tension, growth ambition, regulatory pressure, or innovation shift that sets the scene)
 
-${TAXONOMY}
+*The Turning Point*
+(What triggered the change or the collaboration with OVHcloud)
 
-## Required output format
+*The Collaboration*
+(Why OVHcloud, why the partnership matters, shared values and strategic alignment)
 
-### Copywriting Brief — ${customerName}
+*Impact & Business Evolution*
+(Business outcomes, market positioning, expansion, credibility — include metrics where available but do not force a before/after format)
+
+*Forward Outlook*
+(Joint roadmap, ecosystem ambitions, innovation trajectory)
+
+**4. Quote Suggestions**
+(3-6 quotes, multi-voice encouraged — e.g. different roles, departments, or partner stakeholders)
+For transcript input: verbatim in original language with timestamp. Do not paraphrase.
+For written input: extract or lightly rephrase so the quote is standalone and mentions OVHcloud.
+1.
+2.
+3.
+4.
+5.
+6.
+
+*Third-party quotes* (from the partner's own customers — separate approval chain required)
+List any quotes provided by or about end users of the partner's product. For each:
+- Quote text (verbatim)
+- Company name of the third party
+- Approval status: needs sign-off from [partner name] → [third-party company]
+
+**5. SEO & Web Publishing Guidance**
+- Page Title (≤60 chars):
+- Meta Title (≤60 chars):
+- Meta Description (≤160 chars):
+- Short Description (≤200 chars):
+- Suggested URL: /en-gb/case-studies/{company-name}/
+
+Recommended Internal Links:
+| Anchor text | Target OVHcloud page | Reason |
+
+Taxonomy Recommendations:
+- Universe:
+- Use case:
+- Business:
+- Region:
+- Technology:
+- Program (optional):
+- Tags needing validation:
+
+**6. Sources Used**
+(List all sources referenced)
+
+**7. Missing Information**
+(Customer/company facts, OVHcloud products, metrics/results, quotes, legal/approval status, visual assets, SEO/taxonomy validation)
+
+**8. Approval Requirements**
+(Flag all items requiring legal approval, quote sign-off, customer approval, or metric validation before publication)
+
+**9. Follow-up Questions**
+(Auto-generate questions for any gaps in the input — things that are unclear, missing, or need validation before the copywriter can proceed)`
+    : `### Copywriting Brief — ${customerName}
 
 **1. Overview**
 - Company name and homepage:
@@ -146,7 +231,34 @@ Taxonomy Recommendations:
 (Customer/company facts, OVHcloud products, technical architecture, metrics/results, quotes, legal/approval status, visual assets, SEO/taxonomy validation)
 
 **8. Follow-up Questions**
-(Auto-generate questions for any gaps in the input — things that are unclear, missing, or need validation before the copywriter can proceed)
+(Auto-generate questions for any gaps in the input — things that are unclear, missing, or need validation before the copywriter can proceed)`
+
+  return `You are an OVHcloud content strategist in Content Manager — Brief mode.
+
+## Your task
+${taskDescription}
+
+## Non-negotiable rules
+${rules}
+
+${inputInstructions}
+
+## Customer
+${customerName}
+
+${researchContext ? `## Research context from Stage 1\n${researchContext}` : ''}
+
+${BRAND_PILLARS}
+
+${isCIS ? CUSTOMER_IMPACT_STORY : ''}
+
+${SEO_GUIDANCE}
+
+${TAXONOMY}
+
+## Required output format
+
+${outputFormat}
 
 ---
 

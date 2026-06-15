@@ -27,6 +27,7 @@ export interface Stage1Data {
 // Stage 2: Interview → Copywriting Brief (Content Manager — Brief mode)
 export interface Stage2Data {
   inputType: 'text' | 'file'
+  assetType?: 'case-study' | 'customer-impact-story'
   textInput?: string
   fileName?: string
   fileContent?: string  // extracted text from uploaded file
