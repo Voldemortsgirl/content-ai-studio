@@ -1,4 +1,4 @@
-export type CaseStudyStage = 1 | 2 | 3
+export type CaseStudyStage = 1 | 2 | 3 | 4 | 5
 
 export type SaveStatus = 'accepted' | 'versioned' | 'pending'
 
@@ -9,7 +9,7 @@ export interface StageOutput {
   saveStatus: SaveStatus
 }
 
-// Stage 1: Research & Preparation (Researcher + Interviewer modes)
+// Stage 1: Research & Preparation (Researcher mode)
 export interface Stage1Data {
   customerName: string
   customerUrl: string
@@ -20,27 +20,48 @@ export interface Stage1Data {
   targetMarket?: string             // target region/market context
   // AI outputs
   researchDossier?: StageOutput     // structured research dossier
-  questionnaire?: StageOutput       // tailored questionnaire
   strategicAngles?: string[]        // 2-3 proposed narrative angles
 }
 
-// Stage 2: Interview → Copywriting Brief (Content Manager — Brief mode)
+// Stage 2: Interview Questionnaire (generated from Stage 1 research)
 export interface Stage2Data {
-  inputType: 'text' | 'file'
+  chosenAngles: string              // which angle(s) from Stage 1 are we pursuing
+  ovhProducts: string               // which products/services confirmed in use
+  tamNotes?: string                 // technical account manager notes
+  kamNotes?: string                 // key account manager notes
+  // AI output
+  questionnaire?: StageOutput       // tailored interview questionnaire
+}
+
+// Stage 3: Copywriting Brief (generated from interview transcript/answers)
+export interface Stage3Data {
+  inputType: 'transcript' | 'written'
   assetType?: 'case-study' | 'customer-impact-story'
   textInput?: string
   fileName?: string
   fileContent?: string  // extracted text from uploaded file
+  researchDossier?: string          // prior Stage 1 dossier for context
   // AI output
-  copywritingBrief?: StageOutput  // full brief including SEO, taxonomy, follow-up questions
+  copywritingBrief?: StageOutput    // full brief including structure, quotes, metrics, gaps
 }
 
-// Stage 3: Quality Check & Web Brief (Content Manager — Integration QA mode)
-export interface Stage3Data {
-  fileName?: string
-  fileContent?: string  // extracted text from uploaded draft
+// Stage 4: Copywriting (write the full article)
+export interface Stage4Data {
+  approvedBrief: string             // the Stage 3 brief to base the article on
+  language: 'en' | 'fr'
+  assetType?: 'case-study' | 'customer-impact-story'
+  voiceSkillContent?: string        // OVHcloud voice skill guidelines (if available)
   // AI output
-  qaReport?: StageOutput  // full QA report including metadata, taxonomy, compliance checklist
+  article?: StageOutput             // full publication-ready article
+}
+
+// Stage 5: Integration QA (publication readiness review)
+export interface Stage5Data {
+  fileName?: string
+  fileContent?: string              // extracted text from near-final draft
+  textInput?: string                // or direct text paste
+  // AI output
+  qaReport?: StageOutput            // full QA report: metadata, taxonomy, compliance, fix list
 }
 
 export interface CaseStudy {
@@ -53,6 +74,8 @@ export interface CaseStudy {
   stage1?: Stage1Data
   stage2?: Stage2Data
   stage3?: Stage3Data
+  stage4?: Stage4Data
+  stage5?: Stage5Data
 }
 
 // Operating modes from the skill

@@ -42,6 +42,16 @@ const SKILLS: AdminItem[] = [
   },
 ]
 
+const SKILL_PACKAGES: AdminItem[] = [
+  {
+    id: 'skill-package-case-study',
+    name: 'Case Study Workflow Skill',
+    description: 'Imported Claude `.skill` package defining a five-stage OVHcloud case study workflow for research, questionnaire, brief, copywriting, and QA.',
+    file: 'src/lib/skills/case-study-skill/SKILL.md',
+    details: 'Contains workflow guidance and references for OVHcloud case study production.',
+  },
+]
+
 const RECIPES: AdminItem[] = [
   {
     id: 'recipe-case-study',
@@ -85,32 +95,55 @@ const RECIPES: AdminItem[] = [
     file: 'src/lib/knowledge/customer-impact-story.ts',
     details: 'Used in: Stage 2 Brief prompt (CIS variant)',
   },
+  {
+    id: 'recipe-standards',
+    name: 'Standards',
+    description: 'Case study format standards, editorial guidelines, compliance checklist, and RACI governance. Defines mandatory structure, tone of voice, metadata limits, and output formats for all five stages.',
+    file: 'src/lib/knowledge/standards.ts',
+    details: 'Used in: Stage 2 Brief prompt, Stage 3 QA prompt',
+  },
 ]
 
 const PROMPTS: AdminItem[] = [
   {
     id: 'prompt-stage1',
-    name: 'Stage 1 — Researcher (legacy)',
-    description: 'Single-call prompt that combines research, analysis, strategic angles, and questionnaire generation in one pass. Used in the original Stage 1 implementation.',
+    name: 'Stage 1 — Researcher',
+    description: 'Researches a customer, builds a verified research dossier with sourced data, and proposes 2–3 strategic narrative angles aligned with OVHcloud brand pillars.',
     stage: 'Stage 1',
     file: 'src/lib/prompts/stage1-researcher.ts',
     details: 'Injects: Brand Pillars, Questionnaire Patterns',
   },
   {
     id: 'prompt-stage2',
-    name: 'Stage 2 — Copywriting Brief',
-    description: 'Converts interview transcripts or written answers into a structured copywriting brief. Supports two input types (transcript / written) and two asset types (case study / Customer Impact Story).',
+    name: 'Stage 2 — Interview Questionnaire',
+    description: 'Generates a tailored interview questionnaire based on chosen narrative angles, confirmed products, and TAM/KAM notes from Stage 1 research.',
     stage: 'Stage 2',
-    file: 'src/lib/prompts/stage2-brief.ts',
-    details: 'Injects: Brand Pillars, Customer Impact Story (CIS variant), SEO Guidance, Taxonomy',
+    file: 'src/lib/prompts/stage2-questionnaire.ts',
+    details: 'Injects: Brand Pillars, Questionnaire Patterns',
   },
   {
     id: 'prompt-stage3',
-    name: 'Stage 3 — Integration QA',
-    description: 'Reviews a near-final draft case study for publication readiness. Produces a QA report, metadata, taxonomy recommendations, compliance checklist, and fix list.',
+    name: 'Stage 3 — Copywriting Brief',
+    description: 'Converts interview transcripts or written answers into a structured copywriting brief. Supports two asset types: case study and Customer Impact Story.',
     stage: 'Stage 3',
-    file: 'src/lib/prompts/stage3-qa.ts',
-    details: 'Injects: SEO Guidance, Taxonomy',
+    file: 'src/lib/prompts/stage2-brief.ts',
+    details: 'Injects: Brand Pillars, Customer Impact Story, Standards, SEO Guidance, Taxonomy',
+  },
+  {
+    id: 'prompt-stage4',
+    name: 'Stage 4 — Copywriting Article',
+    description: 'Writes the full publication-ready article from the approved Stage 3 brief. Supports voice skill integration for brand tone and style.',
+    stage: 'Stage 4',
+    file: 'src/lib/prompts/stage4-copywriting.ts',
+    details: 'Injects: Brand Pillars, Standards, Customer Impact Story (conditional)',
+  },
+  {
+    id: 'prompt-stage5',
+    name: 'Stage 5 — Integration QA',
+    description: 'Reviews near-final draft for publication readiness. Produces QA report, metadata, taxonomy recommendations, compliance checklist, and prioritised fix list.',
+    stage: 'Stage 5',
+    file: 'src/lib/prompts/stage5-integration-qa.ts',
+    details: 'Injects: Standards, Taxonomy, SEO Guidance',
   },
 ]
 
@@ -118,6 +151,8 @@ const STAGE_COLORS: Record<string, { bg: string; text: string }> = {
   'Stage 1': { bg: '#e8e9f8', text: '#000E9C' },
   'Stage 2': { bg: '#e8f4e8', text: '#1a6b1a' },
   'Stage 3': { bg: '#fef3cd', text: '#7a5200' },
+  'Stage 4': { bg: '#fce7f3', text: '#831843' },
+  'Stage 5': { bg: '#e0e7ff', text: '#312e81' },
 }
 
 function StageBadge({ stage }: { stage: string }) {
@@ -194,6 +229,7 @@ export default function AdminTab() {
       </div>
 
       <Section title="Skills" items={SKILLS} count={SKILLS.length} />
+      <Section title="Skill packages" items={SKILL_PACKAGES} count={SKILL_PACKAGES.length} />
       <Section title="Recipes" items={RECIPES} count={RECIPES.length} />
       <Section title="Prompts" items={PROMPTS} count={PROMPTS.length} />
     </div>

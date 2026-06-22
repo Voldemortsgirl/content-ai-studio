@@ -1,6 +1,8 @@
-# content-ai-studio-recipes-and-skills
+# Case Study Assistant
 
-This branch adds the **content-ai-studio-recipes-and-skills** tab to the Content AI Studio dashboard. It is the internal reference for the AI layer: every skill, knowledge recipe, and prompt used by the app is documented here — what each one does, which stage it belongs to, and which file it lives in.
+An AI-powered workflow application for producing OVHcloud case studies and customer impact stories. This application guides users through a structured five-stage process: research, interview questionnaire generation, copywriting brief development, article writing, and integration QA.
+
+The app uses Claude AI with injected knowledge modules (brand pillars, standards, SEO guidance, taxonomy) to produce publication-ready case study content.
 
 ---
 
@@ -10,10 +12,7 @@ Skills are discrete AI operations called in sequence during Stage 1. Each skill 
 
 | Skill | Stage | File | What it does |
 |---|---|---|---|
-| **Research** | Stage 1 | `src/lib/skills/stage1/research.ts` | Researches a customer company using web search and provided sources. Produces a structured research report with confirmed facts, assumptions, and gaps. |
-| **Analyse** | Stage 1 | `src/lib/skills/stage1/analyse.ts` | Analyses the research output. Separates confirmed facts from assumptions, maps relevant OVHcloud brand pillars, and produces a prioritised gap list. |
-| **Angle** | Stage 1 | `src/lib/skills/stage1/angle.ts` | Proposes 2–3 strategic narrative angles for the case study based on the analysis. Each angle maps to a brand pillar and lists required proof points. |
-| **Questionnaire** | Stage 1 | `src/lib/skills/stage1/questionnaire.ts` | Builds a tailored interview questionnaire targeting the confirmed narrative angle and the gaps from the analysis. 15–25 questions max. |
+| **Case Study Workflow Skill** | Stages 1–5 | `src/lib/skills/case-study-skill/SKILL.md` | Imported Claude skill package defining a full OVHcloud case study workflow: Research, Interview Questionnaire, Copywriting Brief, Copywriting Article, Integration QA. |
 
 ---
 
@@ -29,6 +28,7 @@ Recipes are context modules injected into prompts. Each recipe is defined in `sr
 | **SEO Guidance** | `src/lib/knowledge/seo-guidance.ts` | SEO best practices, character limits for page title / meta title / meta description / short description, and internal linking guidance for OVHcloud. | Stage 2 Brief prompt, Stage 3 QA prompt |
 | **Taxonomy** | `src/lib/knowledge/taxonomy.ts` | OCMS taxonomy structure (Universe, Use case, Business, Region, Technology, Program) for content classification and recommendation. | Stage 2 Brief prompt, Stage 3 QA prompt |
 | **Customer Impact Story** | `src/lib/knowledge/customer-impact-story.ts` | Format and structure for the Customer Impact Story variant — a narrative-first, partnership-focused alternative to the standard case study. | Stage 2 Brief prompt (CIS variant) |
+| **Standards** | `src/lib/knowledge/standards.ts` | Case study format standards, editorial guidelines, compliance checklist, and RACI governance. Defines mandatory structure, tone of voice, metadata limits, and output formats for all five stages. | Stage 2 Brief prompt, Stage 3 QA prompt |
 
 ---
 
@@ -38,20 +38,180 @@ Prompts are the full system/user prompt templates sent to Claude. Each prompt is
 
 | Prompt | Stage | File | What it does | Injects |
 |---|---|---|---|---|
-| **Stage 1 — Researcher (legacy)** | Stage 1 | `src/lib/prompts/stage1-researcher.ts` | Single-call prompt that combines research, analysis, strategic angles, and questionnaire generation in one pass. Used in the original Stage 1 implementation. | Brand Pillars, Questionnaire Patterns |
-| **Stage 2 — Copywriting Brief** | Stage 2 | `src/lib/prompts/stage2-brief.ts` | Converts interview transcripts or written answers into a structured copywriting brief. Supports two input types (transcript / written) and two asset types (case study / Customer Impact Story). | Brand Pillars, Customer Impact Story (CIS variant), SEO Guidance, Taxonomy |
-| **Stage 3 — Integration QA** | Stage 3 | `src/lib/prompts/stage3-qa.ts` | Reviews a near-final draft case study for publication readiness. Produces a QA report, metadata, taxonomy recommendations, compliance checklist, and fix list. | SEO Guidance, Taxonomy |
+| **Stage 1 — Researcher** | Stage 1 | `src/lib/prompts/stage1-researcher.ts` | Researches a customer, builds a verified research dossier with sourced data, and proposes 2–3 strategic narrative angles aligned with OVHcloud brand pillars. | Brand Pillars, Questionnaire Patterns |
+| **Stage 2 — Interview Questionnaire** | Stage 2 | `src/lib/prompts/stage2-questionnaire.ts` | Generates a tailored interview questionnaire based on chosen narrative angles, confirmed products, and TAM/KAM notes from Stage 1 research. | Brand Pillars, Questionnaire Patterns |
+| **Stage 3 — Copywriting Brief** | Stage 3 | `src/lib/prompts/stage2-brief.ts` | Converts interview transcripts or written answers into a structured copywriting brief. Supports two asset types: case study and Customer Impact Story. | Brand Pillars, Customer Impact Story, Standards, SEO Guidance, Taxonomy |
+| **Stage 4 — Copywriting Article** | Stage 4 | `src/lib/prompts/stage4-copywriting.ts` | Writes the full publication-ready article from the approved Stage 3 brief. Supports voice skill integration for brand tone and style. | Brand Pillars, Standards, Customer Impact Story (conditional) |
+| **Stage 5 — Integration QA** | Stage 5 | `src/lib/prompts/stage5-integration-qa.ts` | Reviews near-final draft for publication readiness. Produces QA report, metadata, taxonomy recommendations, compliance checklist, and prioritised fix list. | Standards, Taxonomy, SEO Guidance |
 
 ---
 
-## What this branch adds
+## Quick Start
 
-Beyond the tab itself, this branch also includes:
+1. **Clone and install**:
+   ```bash
+   git clone https://github.com/yourusername/case-study-assistant.git
+   cd case-study-assistant
+   npm install
+   ```
 
-- `src/lib/knowledge/case-study.ts` — knowledge recipe for the canonical case study format
-- `src/lib/knowledge/customer-impact-story.ts` — knowledge recipe for the CIS variant
-- `src/app/case-studies/[id]/stage-2/page.tsx` — asset type selector (Case Study vs Customer Impact Story)
-- `src/lib/prompts/stage2-brief.ts` — extended to support both asset types with distinct prompt and output format
-- `src/lib/types.ts` — `assetType` field added to `Stage2Data`
+2. **Set environment variable**:
+   ```bash
+   echo "ANTHROPIC_API_KEY=your_key_here" > .env.local
+   ```
 
-See the [main branch README](https://github.com/Voldemortsgirl/content-ai-studio/blob/main/README.md) for the full project documentation.
+3. **Run**:
+   ```bash
+   npm run dev
+   ```
+
+4. **Open** [http://localhost:3000](http://localhost:3000)
+
+For detailed setup instructions, see [SETUP.md](SETUP.md).
+
+---
+
+## Workflow Overview
+
+The app guides you through five stages:
+
+| Stage | Input | Output |
+|-------|-------|--------|
+| **1. Research** | Customer name + website + LinkedIn | Research dossier + strategic angles |
+| **2. Interview Questionnaire** | Chosen angle + products + notes | Tailored interview guide |
+| **3. Copywriting Brief** | Interview transcript/answers | Comprehensive brief with gaps |
+| **4. Copywriting Article** | Approved brief + language | Publication-ready article |
+| **5. Integration QA** | Near-final draft | QA report + metadata + compliance |
+
+All stages use Claude AI with injected knowledge modules for consistency.
+
+---
+
+## Features
+
+✅ **Five-stage guided workflow** — Research → Questionnaire → Brief → Article → QA  
+✅ **AI-powered** — Uses Claude for all content generation  
+✅ **Knowledge injection** — Brand pillars, standards, SEO guidance built-in  
+✅ **Flexible asset types** — Case Study or Customer Impact Story  
+✅ **Multi-language** — English and French support  
+✅ **File parsing** — Upload PDFs, Word docs, plain text  
+✅ **Copy/paste workflow** — Full control and visibility  
+✅ **Stage gating** — Ensure data integrity through workflow  
+✅ **Admin dashboard** — Catalog of all skills, recipes, and prompts  
+
+---
+
+## Documentation
+
+- **[SETUP.md](SETUP.md)** — Installation and running instructions
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Technical design and structure
+- **[CONTRIBUTING.md](CONTRIBUTING.md)** — How to contribute
+- **[CLAUDE.md](CLAUDE.md)** — Claude skill reference
+
+---
+
+## Technology Stack
+
+- **Frontend**: Next.js 16, TypeScript, React 19, Tailwind CSS 4
+- **UI Components**: OVHcloud Design System (ODS React)
+- **AI**: Anthropic Claude API
+- **File Parsing**: pdf-parse, mammoth
+- **Storage**: Client-side localStorage (development)
+
+---
+
+## Repository Structure
+
+```
+case-study-assistant/
+├── src/
+│   ├── app/                    # Next.js pages and API routes
+│   ├── components/             # Reusable React components
+│   └── lib/
+│       ├── knowledge/         # Knowledge modules (injected)
+│       ├── prompts/           # Stage prompts
+│       ├── skills/            # Claude skills
+│       └── storage.ts         # Data persistence
+├── SETUP.md                    # Getting started
+├── ARCHITECTURE.md             # Technical design
+├── CONTRIBUTING.md             # Contribution guidelines
+└── package.json
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed structure.
+
+---
+
+## How It Works
+
+1. **User fills in forms** at each stage
+2. **App generates a prompt** tailored to the inputs
+3. **User copies prompt to Claude** (or API integration)
+4. **User pastes Claude's output** back into the app
+5. **App saves the output** and unlocks the next stage
+
+This "copy/paste" workflow ensures full transparency and control.
+
+---
+
+## Knowledge Modules Reference
+
+Each knowledge module is a TypeScript constant injected into prompts:
+
+| Module | Purpose | Stages |
+|--------|---------|--------|
+| **Brand Pillars** | OVHcloud strategic positioning | 1, 3, 4 |
+| **Standards** | Editorial rules, format, compliance | 3, 4, 5 |
+| **SEO Guidance** | Meta tags, character limits, linking | 3, 5 |
+| **Taxonomy** | OCMS content classification | 3, 5 |
+| **Questionnaire Patterns** | Interview templates | 1, 2 |
+| **Customer Impact Story** | CIS format variant | 3 |
+
+All modules live in `src/lib/knowledge/` and are documented in the Admin tab.
+
+---
+
+## Configuration
+
+### Environment Variables
+
+**Required**:
+- `ANTHROPIC_API_KEY` — Claude API key
+
+Set in `.env.local` (not committed to git).
+
+### Customization
+
+- **Knowledge modules**: Edit `src/lib/knowledge/*.ts`
+- **Prompts**: Edit `src/lib/prompts/*.ts`
+- **Components**: Edit `src/components/*.tsx` and `src/app/*/page.tsx`
+
+Changes reload automatically in development.
+
+---
+
+## Contributing
+
+Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for:
+- How to report issues
+- Code style guidelines
+- Pull request process
+- Development workflow
+
+---
+
+## License
+
+MIT
+
+---
+
+## Support
+
+- **Documentation**: [SETUP.md](SETUP.md), [ARCHITECTURE.md](ARCHITECTURE.md)
+- **Issues**: [GitHub Issues](https://github.com/yourusername/case-study-assistant/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/case-study-assistant/discussions)
+
+---
+
+**Built for OVHcloud case study production. Powered by Claude AI. 🚀**

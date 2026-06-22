@@ -35,7 +35,7 @@ export function deleteCaseStudy(id: string): void {
 
 export function createCaseStudy(customerName: string, customerUrl: string): CaseStudy {
   return {
-    id: crypto.randomUUID(),
+    id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36),
     customerName,
     customerUrl,
     createdAt: new Date().toISOString(),

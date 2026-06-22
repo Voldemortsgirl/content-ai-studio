@@ -1,5 +1,6 @@
 import { BRAND_PILLARS } from '@/lib/knowledge/brand-pillars'
 import { CUSTOMER_IMPACT_STORY } from '@/lib/knowledge/customer-impact-story'
+import { STANDARDS } from '@/lib/knowledge/standards'
 import { SEO_GUIDANCE } from '@/lib/knowledge/seo-guidance'
 import { TAXONOMY } from '@/lib/knowledge/taxonomy'
 
@@ -251,6 +252,8 @@ ${researchContext ? `## Research context from Stage 1\n${researchContext}` : ''}
 ${BRAND_PILLARS}
 
 ${isCIS ? CUSTOMER_IMPACT_STORY : ''}
+
+${STANDARDS}
 
 ${SEO_GUIDANCE}
 

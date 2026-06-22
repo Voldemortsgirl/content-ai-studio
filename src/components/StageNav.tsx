@@ -10,8 +10,10 @@ interface Stage {
 
 const STAGES: Stage[] = [
   { number: 1, label: 'Research', sublabel: 'Preparation' },
-  { number: 2, label: 'Interview', sublabel: 'Brief' },
-  { number: 3, label: 'Quality', sublabel: 'Web Brief' },
+  { number: 2, label: 'Interview', sublabel: 'Questionnaire' },
+  { number: 3, label: 'Copywriting', sublabel: 'Brief' },
+  { number: 4, label: 'Copywriting', sublabel: 'Article' },
+  { number: 5, label: 'Integration', sublabel: 'QA' },
 ]
 
 interface Props {

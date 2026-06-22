@@ -1,7 +1,8 @@
 {
-  "name": "content-ai-studio",
+  "name": "case-study-assistant",
   "version": "0.1.0",
-  "private": true,
+  "description": "AI-powered case study production workflow for OVHcloud: research, interview preparation, copywriting brief, article writing, and integration QA.",
+  "private": false,
   "scripts": {
     "dev": "next dev",
     "build": "next build",

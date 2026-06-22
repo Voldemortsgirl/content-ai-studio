@@ -1,3 +1,4 @@
+import { STANDARDS } from '@/lib/knowledge/standards'
 import { SEO_GUIDANCE } from '@/lib/knowledge/seo-guidance'
 import { TAXONOMY } from '@/lib/knowledge/taxonomy'
 
@@ -23,6 +24,8 @@ Review the draft case study provided and produce:
 
 ## Customer
 ${customerName}
+
+${STANDARDS}
 
 ${SEO_GUIDANCE}
 

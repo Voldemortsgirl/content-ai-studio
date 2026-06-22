@@ -15,7 +15,15 @@ export default function CaseStudyLayout({ children }: { children: React.ReactNod
   const id = params.id as string
   const [caseStudy, setCaseStudy] = useState<CaseStudy | null>(null)
 
-  const activeStage = pathname.includes('stage-3') ? 3 : pathname.includes('stage-2') ? 2 : 1
+  const activeStage = pathname.includes('stage-5')
+    ? 5
+    : pathname.includes('stage-4')
+    ? 4
+    : pathname.includes('stage-3')
+    ? 3
+    : pathname.includes('stage-2')
+    ? 2
+    : 1
 
   useEffect(() => {
     const cs = getCaseStudy(id)
